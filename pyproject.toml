@@ -62,5 +62,8 @@ select = ["E", "F", "I", "B", "UP"]
 "notebooks/*.ipynb" = ["E401", "E402", "E501", "E702", "I001"]
 
 [tool.mypy]
-python_version = "3.10"
+# No python_version pin. Pinning it to the 3.10 floor makes mypy parse NumPy's
+# stubs under 3.10 rules, and those use PEP 695 type statements, so it fails
+# before checking anything. The floor is enforced where it belongs instead: ruff
+# targets py310 and rejects newer syntax, and the test matrix runs on 3.10.
 ignore_missing_imports = true
