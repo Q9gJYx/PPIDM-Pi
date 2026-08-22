@@ -1,0 +1,47 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Types
+        run: mypy ppidm_pi/
+
+      - name: Tests
+        run: pytest
+
+      - name: Appendix B report regenerates
+        # Numeric rather than byte comparison. The report prints several
+        # quantities that are zero in exact arithmetic, and those land wherever
+        # the BLAS and SciPy build's roundoff puts them; every value the
+        # manuscript actually reports is orders of magnitude above the floor.
+        run: python scripts/scaffold_geometry.py --check docs/scaffold_geometry.txt
+
+      - name: Smoke test
+        run: python scripts/smoke_test.py

@@ -1,26 +1,69 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ppidm-pi"
-version = "0.1.0"
-description = "Plausibility-Index Partial Physics-Informed Diffusion Model for ECG-Electrolyte Inference"
+version = "1.0.0"
+description = "Auditing and refining partial-physics models with the Plausibility Index"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
+authors = [
+    {name = "Juntang Wang"},
+    {name = "Sheng'en Li"},
+    {name = "Yihan Wang"},
+    {name = "Duanduan Wang"},
+    {name = "Dongmian Zou"},
+    {name = "Shixin Xu", email = "shixin.xu@duke.edu"},
+]
+keywords = [
+    "partial-physics models",
+    "model audit and refinement",
+    "local identifiability",
+    "Fisher information",
+    "electrocardiogram modelling",
+    "diffusion models",
+]
 dependencies = [
-    "torch>=2.0",
     "numpy>=1.24",
     "scipy>=1.10",
-    "tqdm",
+    "torch>=2.0",
 ]
 
 [project.optional-dependencies]
-test = ["pytest"]
+dev = ["pytest>=7.3", "ruff>=0.9", "mypy>=1.14"]
+demo = ["matplotlib>=3.7", "jupyter"]
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
+[project.urls]
+Homepage = "https://github.com/Q9gJYx/PPIDM-Pi"
+Repository = "https://github.com/Q9gJYx/PPIDM-Pi"
 
 [tool.setuptools.packages.find]
 include = ["ppidm_pi*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# The demo notebook is a narrative document: paired seed calls on one line and
+# imports introduced beside the section that needs them are deliberate there.
+# Import order follows the narrative rather than isort's grouping for the
+# same reason.
+# Real error checks (F, B) still run over it.
+"notebooks/*.ipynb" = ["E401", "E402", "E501", "E702", "I001"]
+
+[tool.mypy]
+# No python_version pin. Pinning it to the 3.10 floor makes mypy parse NumPy's
+# stubs under 3.10 rules, and those use PEP 695 type statements, so it fails
+# before checking anything. The floor is enforced where it belongs instead: ruff
+# targets py310 and rejects newer syntax, and the test matrix runs on 3.10.
+ignore_missing_imports = true

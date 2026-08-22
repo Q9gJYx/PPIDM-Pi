@@ -1,0 +1,38 @@
+{
+  "title": "PPIDM-Pi: auditing and refining partial-physics models with the Plausibility Index",
+  "description": "Reference implementation for the Audit-Refine view of partial-physics models: an auditable concentration-to-morphology closure followed by a fixed McSharry waveform generator, the Plausibility Index and its matched nulls, tangent and Fisher diagnostics, a constrained closure update, and the two-stage Pi-reweighted PPIDM objective. No patient data is redistributed.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "version": "1.0.0",
+  "keywords": [
+    "partial-physics models",
+    "model audit and refinement",
+    "local identifiability",
+    "Fisher information",
+    "electrocardiogram modelling",
+    "diffusion models"
+  ],
+  "creators": [
+    {"name": "Wang, Juntang", "affiliation": "Duke Kunshan University"},
+    {"name": "Li, Sheng'en", "affiliation": "Duke Kunshan University"},
+    {"name": "Wang, Yihan", "affiliation": "Duke Kunshan University"},
+    {"name": "Wang, Duanduan", "affiliation": "Dartmouth College"},
+    {"name": "Zou, Dongmian", "affiliation": "Duke Kunshan University"},
+    {"name": "Xu, Shixin", "affiliation": "Duke Kunshan University"}
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.1109/TBME.2003.808805",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-article"
+    },
+    {
+      "identifier": "https://physionet.org/content/mimic-iv-ecg/",
+      "relation": "references",
+      "scheme": "url",
+      "resource_type": "dataset"
+    }
+  ]
+}

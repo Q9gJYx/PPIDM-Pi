@@ -1,0 +1,60 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite both the software and the paper."
+title: "PPIDM-Pi: auditing and refining partial-physics models with the Plausibility Index"
+abstract: >-
+  Reference implementation for the Audit-Refine view of partial-physics models:
+  an auditable concentration-to-morphology closure followed by a fixed McSharry
+  waveform generator, the Plausibility Index and its matched nulls, tangent and
+  Fisher diagnostics, a constrained closure update, and the two-stage
+  Pi-reweighted PPIDM objective.
+type: software
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/Q9gJYx/PPIDM-Pi"
+keywords:
+  - partial-physics models
+  - model audit and refinement
+  - local identifiability
+  - Fisher information
+  - electrocardiogram modelling
+  - diffusion models
+authors:
+  - family-names: Wang
+    given-names: Juntang
+    affiliation: "Duke Kunshan University"
+  - family-names: Li
+    given-names: Sheng'en
+    affiliation: "Duke Kunshan University"
+  - family-names: Wang
+    given-names: Yihan
+    affiliation: "Duke Kunshan University"
+  - family-names: Wang
+    given-names: Duanduan
+    affiliation: "Dartmouth College"
+  - family-names: Zou
+    given-names: Dongmian
+    affiliation: "Duke Kunshan University"
+  - family-names: Xu
+    given-names: Shixin
+    affiliation: "Duke Kunshan University"
+    email: shixin.xu@duke.edu
+preferred-citation:
+  type: article
+  title: >-
+    Auditing and Refining Partial-Physics Models: Scaffold Adequacy, Local
+    Identifiability and ECG-Based Electrolyte Inference
+  year: 2026
+  notes: "In preparation"
+  authors:
+    - family-names: Wang
+      given-names: Juntang
+    - family-names: Li
+      given-names: Sheng'en
+    - family-names: Wang
+      given-names: Yihan
+    - family-names: Wang
+      given-names: Duanduan
+    - family-names: Zou
+      given-names: Dongmian
+    - family-names: Xu
+      given-names: Shixin

@@ -1,75 +1,61 @@
-"""MIMIC-IV-ECG dataset stub and data-loading utilities.
+"""MIMIC-IV-ECG access. No data is shipped or redistributed here.
 
-This module provides the dataset interface expected by the training
-pipeline.  Actual data must be downloaded separately from PhysioNet
-(credentialed access required).
+The manuscript's cohorts come from MIMIC-IV-ECG v1.0 linked to MIMIC-IV
+laboratory events. That distribution requires credentialed PhysioNet access and
+completion of CITI human-subjects training, and its data use agreement forbids
+redistribution, so this repository ships no recordings, no derived cohort and no
+checkpoints trained on them.
+
+This module is therefore a documented boundary rather than a loader. It records
+the linkage and split protocol so the contract is legible, and raises with a
+pointer to ``docs/datasets.md`` if anyone tries to instantiate it. Everything the
+demo notebook shows is generated from the synthetic scaffold instead, which needs
+no access at all.
+
+See ``docs/reproducibility.md`` for what this repository can and cannot regenerate.
 """
 
-import torch
-from torch.utils.data import DataLoader, Dataset
+from __future__ import annotations
 
-from ppidm_pi.physics import ELECTROLYTE_BINS as _PHYS_BINS
+MIMIC_IV_ECG_URL = "https://physionet.org/content/mimic-iv-ecg/"
 
-MIMIC_IV_ECG_URL = "https://physionet.org/content/mimic-iv-ecg/1.0/"
+# Appendix C, "Empirical Protocol". Recorded here so the protocol travels with
+# the code even though the data does not.
+PROTOCOL: dict[str, object] = {
+    "primary_match_window_min": 60,
+    "sensitivity_windows_min": (15, 30, 120),
+    "split": "patient-level 80/10/10, stratified by analyte bin",
+    "frozen_alternate_splits": ("temporal proxy by anchor_year_group", "care-unit shift"),
+    "representations": ("fixed physical-time R-centred window",
+                        "phase-resampled beat at L = 256"),
+    "quality_cohorts": ("strict-clean", "variability-preserving"),
+    "inference_unit": "patient",
+    "nuisance": ("age", "sex", "heart rate", "renal function", "pH",
+                 "co-measured electrolytes", "care unit", "signed ECG-lab delay"),
+}
 
-ELECTROLYTE_BINS = {
-    ion: {"edges": _PHYS_BINS[ion]["edges"], "labels": ["low", "normal", "high"]}
-    for ion in _PHYS_BINS
+# Bin edges, in each analyte's own unit. Magnesium and calcium are mg/dL;
+# potassium is mEq/L. The anchors that name each bin live in ppidm_pi.scaffold.
+ELECTROLYTE_BINS: dict[str, dict[str, object]] = {
+    "K+": {"edges": (3.5, 5.0), "unit": "mEq/L", "labels": ("low", "normal", "high")},
+    "Ca2+": {"edges": (8.5, 10.5), "unit": "mg/dL", "labels": ("low", "normal", "high")},
+    "Mg2+": {"edges": (1.7, 2.2), "unit": "mg/dL", "labels": ("low", "normal", "high")},
 }
 
 
-class ECGElectrolyteDataset(Dataset):
-    """MIMIC-IV-ECG electrolyte dataset stub.
+class ECGElectrolyteDataset:
+    """Placeholder for the credentialed cohort. Instantiating it raises.
 
-    Expected data layout::
-
-        root/
-        ├── ecg/          # .npy files, each shape [12, 256] (12-lead, 256 samples)
-        └── labels.csv    # columns: filename, K_bin, Ca_bin, Mg_bin  (values 0/1/2)
-
-    Preprocessing (to be done externally):
-      1. Download MIMIC-IV-ECG from PhysioNet (credentialed access).
-      2. Extract 10-second 12-lead ECGs at 500 Hz → segment into beats → resample to 256.
-      3. Match ECGs with lab results from MIMIC-IV Clinical (chartevents).
-      4. Bin electrolyte values into low/normal/high using ``ELECTROLYTE_BINS``.
-      5. Save each beat as a ``.npy`` file and create ``labels.csv``.
-
-    Args:
-        root: Path to preprocessed data directory.
-        electrolyte: One of ``"K"``, ``"Ca"``, ``"Mg"``.
-        split: One of ``"train"``, ``"val"``, ``"test"``.
+    Kept as an explicit, documented gap rather than a silent omission, so a
+    reader can see exactly where the protected data would enter and what shape it
+    would have: phase-resampled beats ``[12, 256]`` with an integer bin label.
     """
 
-    def __init__(self, root: str, electrolyte: str = "K", split: str = "train"):
-        self.root = root
-        self.electrolyte = electrolyte
-        self.split = split
-        self.samples: list[tuple[str, int]] = []
-        # In a real implementation, parse labels.csv and populate self.samples
-
-    def __len__(self) -> int:
-        return len(self.samples)
-
-    def __getitem__(self, idx: int) -> tuple[torch.Tensor, int]:
-        """Return ``(ecg_beat [12, 256], bin_label)``."""
+    def __init__(self, *args, **kwargs):
         raise NotImplementedError(
-            "Download and preprocess MIMIC-IV-ECG data first. "
-            f"See {MIMIC_IV_ECG_URL}"
+            "MIMIC-IV-ECG is not redistributed with this repository. Obtain it from "
+            f"{MIMIC_IV_ECG_URL} under its data use agreement (credentialed access "
+            "and CITI training required), then implement the linkage described in "
+            "docs/datasets.md. The demo notebook needs none of this: it generates "
+            "beats from the synthetic scaffold in ppidm_pi.scaffold."
         )
-
-
-def get_dataloader(
-    dataset: Dataset,
-    batch_size: int = 64,
-    shuffle: bool = True,
-    num_workers: int = 4,
-    pin_memory: bool = True,
-) -> DataLoader:
-    """Standard DataLoader wrapper."""
-    return DataLoader(
-        dataset,
-        batch_size=batch_size,
-        shuffle=shuffle,
-        num_workers=num_workers,
-        pin_memory=pin_memory,
-    )
