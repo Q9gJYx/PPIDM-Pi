@@ -6,7 +6,7 @@ This page states plainly what this repository can regenerate and what it cannot.
 
 | Result | How | Check |
 |---|---|---|
-| Appendix B tangent geometry: `J`, `A`, convergence spreads, `J/\|\|t\|\|^2` | `python scripts/scaffold_geometry.py` | output is byte-for-byte identical to the report released with the manuscript |
+| Appendix B tangent geometry: `J`, `A`, convergence spreads, `J/\|\|t\|\|^2` | `python scripts/scaffold_geometry.py` | `--check` verifies every reported value against the copy released with the manuscript |
 | Lobe energy budget, `\|\|t\|\|^2 = 0.211784`, R:T ratios 26.9 and 2.60 | same script | `tests/test_geometry.py` |
 | Projective separation `d_P`, rank-two projector distances, the exact K+ degeneracy | same script | `tests/test_geometry.py` |
 | Lobe alignment constants 1, 1/3, 0 and 1, 3/5, 0 | same script | `tests/test_geometry.py` |
@@ -14,6 +14,14 @@ This page states plainly what this repository can regenerate and what it cannot.
 | Every proposition: the cosine identity, degeneracy bound, `E[Pi_S] = r/L`, multibeat identities, permutation invariance | `pytest` | `tests/test_plausibility.py` |
 | The unit-SNR time `t* = 0.258960` | closed form | `tests/test_diffusion.py` |
 | AURC of eq:aurc, recomputed from the four printed risks in all nine rows | `pytest` | `tests/test_selective.py` |
+
+The comparison is numeric, not byte-wise. The report prints several quantities
+that are zero in exact arithmetic: the finite-difference convergence spreads, the
+potassium sharpness slope, and the rank-two projector distance for potassium.
+Those land wherever a given BLAS and SciPy build's roundoff puts them, around
+1e-11, so `--check` treats anything below 1e-9 as the same analytic zero and
+compares everything else to a relative 1e-6. The smallest value the manuscript
+reports is A = 0.000248 for calcium, five orders of magnitude above that floor.
 
 ## Checked for internal consistency, not regenerated
 

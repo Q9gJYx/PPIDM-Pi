@@ -20,6 +20,7 @@ Requires only NumPy and SciPy. No torch, no data, no network.
 
 Usage:
     python scripts/scaffold_geometry.py [--out-dir docs]
+    python scripts/scaffold_geometry.py --check docs/scaffold_geometry.txt
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import re
 import sys
 
 import numpy as np
@@ -188,15 +190,74 @@ def build() -> tuple[dict, list[str]]:
     return out, lines
 
 
-def main() -> None:
+NUMBER = re.compile(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?")
+
+# Quantities the report prints that are zero in exact arithmetic: the
+# finite-difference convergence spreads, the potassium sharpness slope (the
+# amplitude channel cannot move a scale-invariant feature), and the rank-two
+# projector distance for potassium. They land wherever the integrator's roundoff
+# puts them, which depends on the BLAS and SciPy build, so they are compared
+# against an absolute floor rather than to each other. Every value the manuscript
+# actually reports is orders of magnitude above this floor: the smallest is
+# A = 0.000248 for calcium.
+ZERO_FLOOR = 1e-9
+REL_TOL = 1e-6
+
+
+def check(reference: pathlib.Path, lines: list[str]) -> int:
+    """Compare a freshly computed report against a stored one, numerically.
+
+    Byte comparison is too strict across platforms and too weak as a claim: it
+    demands that roundoff in analytically-zero quantities reproduce bit for bit,
+    while saying nothing about whether the meaningful values agree. This compares
+    number by number instead, which is what "reproduces Appendix B" means.
+    """
+    stored = reference.read_text().splitlines()
+    fresh = lines
+    if len(stored) != len(fresh):
+        print(f"FAIL: {len(fresh)} lines, reference has {len(stored)}")
+        return 1
+
+    problems = []
+    for i, (a, b) in enumerate(zip(stored, fresh, strict=True), start=1):
+        if a == b:
+            continue
+        na = [float(x) for x in NUMBER.findall(a)]
+        nb = [float(x) for x in NUMBER.findall(b)]
+        if NUMBER.sub("#", a) != NUMBER.sub("#", b) or len(na) != len(nb):
+            problems.append(f"  line {i}: text differs\n    stored: {a}\n    fresh:  {b}")
+            continue
+        for x, y in zip(na, nb, strict=True):
+            if abs(x) < ZERO_FLOOR and abs(y) < ZERO_FLOOR:
+                continue          # both are the same analytic zero
+            if abs(x - y) > REL_TOL * max(abs(x), abs(y), 1e-300):
+                problems.append(f"  line {i}: {x} vs {y}\n    stored: {a}\n    fresh:  {b}")
+                break
+
+    if problems:
+        print(f"FAIL: {len(problems)} line(s) differ beyond tolerance")
+        print("\n".join(problems))
+        return 1
+    print(f"OK: every reported value matches {reference} to a relative {REL_TOL:g}, "
+          f"with analytic zeros below {ZERO_FLOOR:g} treated as equal")
+    return 0
+
+
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out-dir", default="docs",
                         help="directory for scaffold_geometry.{txt,json} (default: docs)")
     parser.add_argument("--no-write", action="store_true",
                         help="print the report without writing any file")
+    parser.add_argument("--check", metavar="PATH",
+                        help="compare against a stored report numerically and exit")
     args = parser.parse_args()
 
     payload, lines = build()
+
+    if args.check:
+        return check(pathlib.Path(args.check), lines)
+
     report = "\n".join(lines) + "\n"
     print(report, end="")
 
@@ -205,7 +266,8 @@ def main() -> None:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "scaffold_geometry.txt").write_text(report)
         (out_dir / "scaffold_geometry.json").write_text(json.dumps(payload, indent=2) + "\n")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

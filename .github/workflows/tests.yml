@@ -37,10 +37,11 @@ jobs:
         run: pytest
 
       - name: Appendix B report regenerates
-        run: |
-          python scripts/scaffold_geometry.py --no-write > /tmp/regenerated.txt
-          diff docs/scaffold_geometry.txt /tmp/regenerated.txt
-          echo "scaffold geometry reproduces byte for byte"
+        # Numeric rather than byte comparison. The report prints several
+        # quantities that are zero in exact arithmetic, and those land wherever
+        # the BLAS and SciPy build's roundoff puts them; every value the
+        # manuscript actually reports is orders of magnitude above the floor.
+        run: python scripts/scaffold_geometry.py --check docs/scaffold_geometry.txt
 
       - name: Smoke test
         run: python scripts/smoke_test.py

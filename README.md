@@ -178,6 +178,7 @@ PPIDM-Pi/
 ```bash
 pytest                                    # 317 tests, about 5 seconds
 python scripts/scaffold_geometry.py       # regenerate the Appendix B report
+python scripts/scaffold_geometry.py --check docs/scaffold_geometry.txt
 python scripts/smoke_test.py              # no Jupyter, no network
 python examples/demo.py                   # two-stage fit on synthetic beats
 python examples/demo.py --seeds 42,123,456,789,1011   # the honest seed sweep
@@ -192,8 +193,12 @@ from the paper without a test going red.
 ## Reproducibility
 
 The scaffold is a synthetic ODE, so everything analytic in the paper regenerates here
-exactly, including a byte-for-byte match to the Appendix B report released with the
-manuscript. Everything empirical comes from MIMIC-IV-ECG under a data use agreement that
+exactly. `python scripts/scaffold_geometry.py --check docs/scaffold_geometry.txt` verifies
+that every value the Appendix B report prints still matches, and it matches the copy
+released with the manuscript too. The comparison is numeric rather than byte-wise: the
+report prints a few quantities that are zero in exact arithmetic, such as the
+finite-difference convergence spreads and the exact rank-two potassium degeneracy, and
+those land wherever a given BLAS and SciPy build's roundoff puts them. Everything empirical comes from MIMIC-IV-ECG under a data use agreement that
 requires credentialed access and forbids redistribution, and **no number from those tables
 is recomputed, estimated or simulated here**. The executable E0 to E6 rerun bundle is not
 in this release; see [`docs/reproducibility.md`](docs/reproducibility.md) and

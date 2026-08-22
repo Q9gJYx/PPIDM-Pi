@@ -37,8 +37,8 @@ jupyter for the notebook.
 `scripts/scaffold_geometry.py` corresponds to the script Appendix B refers to
 when it says the script and its output are released with the code. It is a
 rewrite that computes everything through `ppidm_pi`, rather than a second
-independent implementation, and its report is byte-for-byte identical to the copy
-held alongside the manuscript. That identity is the check: an earlier version of
+independent implementation, and its report reproduces every value in the copy
+held alongside the manuscript. That agreement is the check: an earlier version of
 this repository carried a separate McSharry integration with different solver
 settings, a different grid length and a different angle convention, and a
 reviewer asking which one produced a given figure would have got two answers.
