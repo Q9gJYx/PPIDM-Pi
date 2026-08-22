@@ -56,6 +56,15 @@ Sheng'en Li, Yihan Wang, Duanduan Wang. Corresponding author: Shixin Xu
    inverse information and source attribution. A correction is proposed inside an
    admissible set and accepted only out of sample.
 
+Beyond the paper, this repository adds one check the manuscript does not make. Every
+synthetic signal here comes out of the scaffold, so any plausibility measured on it holds
+by construction. `data/ptbxl_beats.npz` ships 64 real 12-lead beats from PTB-XL (CC BY 4.0)
+so the scaffold can be pointed at hearts it did not generate: null excess is about +0.143,
+the frontal limb leads score highest and V2 lowest, exactly as a single rotating dipole
+predicts, and a quarter-beat phase error collapses Pi back toward the null. PTB-XL carries
+no electrolyte labels, so this says the scaffold captures real ECG morphology and says
+nothing about concentration inference. See [`data/README.md`](data/README.md).
+
 ## Installation
 
 ```bash
@@ -79,11 +88,12 @@ Run the audit on Colab:
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Q9gJYx/PPIDM-Pi/blob/main/notebooks/demo_ppidm_pi.ipynb)
 
-It builds the scaffold from scratch, verifies that Pi is a squared cosine, shows a random
-rank-32 subspace beating the true scaffold on raw Pi before null excess reverses the
-verdict, reproduces the paper's Appendix B tangent numbers to every published digit, and
-runs the two-stage PPIDM-Pi objective end to end. **No data is downloaded and none is
-needed**, because the scaffold is a synthetic ODE. About two minutes on a Colab CPU, no
+It builds the scaffold from scratch, verifies that Pi is a squared cosine, points the
+scaffold at 64 real 12-lead beats it did not generate, shows a random rank-32 subspace
+beating the true scaffold on raw Pi before null excess reverses the verdict, reproduces the
+paper's Appendix B tangent numbers to every published digit, and runs the two-stage
+PPIDM-Pi objective end to end. **Nothing is downloaded**: the scaffold is a synthetic ODE
+and the 335 KB of real beats ship with the repository. About two minutes on a Colab CPU, no
 GPU. See [`notebooks/demo_ppidm_pi.ipynb`](notebooks/demo_ppidm_pi.ipynb).
 
 ## Quick Start
@@ -141,14 +151,19 @@ PPIDM-Pi/
 │   ├── selective.py      # abstention, selective risk, normalized AURC
 │   ├── nets.py           # score network and classifier; not specified by the paper
 │   ├── simulate.py       # synthetic cohorts for the demo; no substitute for MIMIC
+│   ├── ecg.py            # 64 open PTB-XL beats, so the audit can meet a real heart
 │   └── data.py           # the MIMIC-IV-ECG boundary; nothing is redistributed
 ├── notebooks/
 │   └── demo_ppidm_pi.ipynb    # Colab-runnable audit, outputs committed
 ├── scripts/
 │   ├── scaffold_geometry.py   # regenerates every Appendix B number
+│   ├── build_ptbxl_beats.py   # rebuilds data/ptbxl_beats.npz from PhysioNet
 │   └── smoke_test.py          # the notebook's claims without Jupyter or a network
 ├── examples/demo.py           # two-stage PPIDM-Pi end to end, with a seed sweep
 ├── tests/                     # one module per source module, plus test_paper_numbers.py
+├── data/
+│   ├── ptbxl_beats.npz        # 64 real beats, PTB-XL, CC BY 4.0, 335 KB
+│   └── README.md              # provenance, licence and what it cannot show
 ├── docs/
 │   ├── scaffold.md            # the interface contract
 │   ├── datasets.md            # MIMIC-IV-ECG access and the linkage protocol
@@ -176,9 +191,10 @@ PPIDM-Pi/
 ## Development
 
 ```bash
-pytest                                    # 317 tests, about 5 seconds
+pytest                                    # 346 tests, about 15 seconds
 python scripts/scaffold_geometry.py       # regenerate the Appendix B report
 python scripts/scaffold_geometry.py --check docs/scaffold_geometry.txt
+python scripts/build_ptbxl_beats.py --check   # verify the shipped beats
 python scripts/smoke_test.py              # no Jupyter, no network
 python examples/demo.py                   # two-stage fit on synthetic beats
 python examples/demo.py --seeds 42,123,456,789,1011   # the honest seed sweep
@@ -216,7 +232,8 @@ architecture, and nothing in `ppidm_pi/nets.py` should be read as part of the me
 
 We thank the authors of the McSharry dynamical ECG model, whose generator this work treats
 as its fixed waveform stage, and the MIMIC-IV and MIMIC-IV-ECG teams at PhysioNet for
-curating the records the empirical work depends on.
+curating the records the empirical work depends on. The demo's real beats come from
+PTB-XL (Wagner et al. 2020), released under CC BY 4.0.
 
 ## Citation
 

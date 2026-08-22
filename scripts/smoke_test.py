@@ -25,6 +25,7 @@ from ppidm_pi.diffusion import (  # noqa: E402
     ppidm_pi_loss,
     score_matching_loss,
 )
+from ppidm_pi.ecg import LEADS, load_ptbxl_beats  # noqa: E402
 from ppidm_pi.geometry import convergence, lobe_energy_budget, projective_geometry  # noqa: E402
 from ppidm_pi.plausibility import (  # noqa: E402
     as_scaffold,
@@ -49,7 +50,7 @@ def step(n: int, total: int, label: str) -> None:
 def main() -> int:
     torch.manual_seed(SEED)
     np.random.seed(SEED)
-    total = 6
+    total = 7
 
     step(1, total, "the executable scaffold")
     t_np = canonical_waveform()
@@ -72,7 +73,23 @@ def main() -> int:
     assert torch.allclose(plausibility_index(x, 5.1 * t), pi, atol=1e-6)
     print("      Pi == cos^2, scale invariant in both arguments, one scalar per sample")
 
-    step(3, total, "raw Pi rewards rank; null excess does not")
+    step(3, total, "the scaffold meets a real heart")
+    # The only check here that the scaffold could actually fail: every other
+    # signal in this repository came out of the scaffold itself.
+    beats = torch.from_numpy(load_ptbxl_beats())
+    t_dc = t - t.mean()          # the beats are DC-removed, so the scaffold must be
+    pi_real = plausibility_index(beats, t_dc).mean().item()
+    quarter = plausibility_index(torch.roll(beats, L // 4, dims=-1), t_dc).mean().item()
+    by_lead = dict(zip(LEADS, plausibility_per_lead(beats, t_dc).mean(0).tolist(), strict=True))
+    assert pi_real > 0.05 > isotropic_null(1, L), pi_real
+    assert quarter < pi_real / 3, (pi_real, quarter)
+    assert by_lead["II"] > by_lead["V2"], by_lead
+    print(f"      {len(beats)} PTB-XL beats: mean Pi {pi_real:.4f}, null excess "
+          f"{null_excess(pi_real, 1, L):+.4f} against a {isotropic_null(1, L):.4f} null")
+    print(f"      a quarter-beat phase error drops it to {quarter:.4f}; "
+          f"lead II {by_lead['II']:.3f} beats V2 {by_lead['V2']:.3f}")
+
+    step(4, total, "raw Pi rewards rank; null excess does not")
     aligned = t + 0.1 * (t.norm() / np.sqrt(L)) * torch.randn(64, L)
     pi_true = plausibility_index(aligned, t, leads=False).mean().item()
     big = subspace_projector(torch.randn(L, 16))
@@ -86,7 +103,7 @@ def main() -> int:
     print(f"      K+ rank-two scaffold is exactly label-degenerate: "
           f"||P1-P2||_2 = {degenerate:.2e}")
 
-    step(4, total, "adequacy is not identifiability")
+    step(5, total, "adequacy is not identifiability")
     published = {"K+": (0.00020598, 0.043507), "Ca2+": (1.307e-05, 0.000248),
                  "Mg2+": (0.00014653, 0.084217)}
     for analyte, (want_j, want_a) in published.items():
@@ -98,14 +115,14 @@ def main() -> int:
     print("      J and A reproduce Appendix B for all three analytes")
     print("      Mg2+ aligns best (A = 0.0842) and is the one gate that fails")
 
-    step(5, total, "the unit-SNR time is defined, not tuned")
+    step(6, total, "the unit-SNR time is defined, not tuned")
     sde = VPSDE()
     t_star = sde.t_star()
     assert abs(sde.alpha(t_star) - 2 ** -0.5) < 1e-12
     assert abs(sde.sigma(t_star) - 2 ** -0.5) < 1e-12
     print(f"      t* = {t_star:.6f} gives alpha = sigma = {sde.alpha(t_star):.10f}")
 
-    step(6, total, "the Pi-reweighted objective runs on 12-lead data")
+    step(7, total, "the Pi-reweighted objective runs on 12-lead data")
     scaf = as_scaffold(scaffold_at("K+", ANCHORS["K+"]["Normal"]))
     x0 = scaf.expand(4, 12, L) + 0.05 * torch.randn(4, 12, L)
     times = sde.sample_t(4)

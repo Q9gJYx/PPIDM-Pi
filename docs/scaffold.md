@@ -68,8 +68,24 @@ ts = np.linspace(0.0, period, n_eval, endpoint=False)
 Appendix B reports `J` converging to a relative spread below `5e-5` and `A` to an
 absolute spread below `2e-7` across three finite-difference step sizes. A looser
 tolerance does not resolve that, and a different sampling grid changes `||t||^2`
-in the fourth decimal. `scripts/scaffold_geometry.py` reproduces the published
-report exactly; run it after any change to the generator and diff the output.
+in the fourth decimal. After any change to the generator, run
+`python scripts/scaffold_geometry.py --check docs/scaffold_geometry.txt`, which
+compares numerically rather than byte-wise for the reasons in
+[`reproducibility.md`](reproducibility.md).
+
+### The phase convention is part of the contract
+
+`t_eval` starts at `0` and the integrator starts from `(u, v, z) = (1, 0, 0)`,
+that is `theta = 0`, which is where the R lobe sits. **Index 0 of every returned
+waveform is therefore the R peak**, and the grid runs one full cycle from there.
+
+This matters the moment real data is involved, because Pi is not shift
+invariant. A real beat has to be resampled R-locked onto the same grid or it
+scores near the isotropic null however normal it looks;
+`ppidm_pi.ecg` and `notebooks/demo_ppidm_pi.ipynb` both demonstrate the
+collapse. If you replace the generator with one that starts elsewhere in the
+cycle, say at the P wave, every downstream Pi changes and the shipped beats no
+longer align with it.
 
 ## Constraining a correction
 

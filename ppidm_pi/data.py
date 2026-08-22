@@ -1,4 +1,4 @@
-"""MIMIC-IV-ECG access. No data is shipped or redistributed here.
+"""MIMIC-IV-ECG access. Nothing MIMIC-derived is shipped or redistributed here.
 
 The manuscript's cohorts come from MIMIC-IV-ECG v1.0 linked to MIMIC-IV
 laboratory events. That distribution requires credentialed PhysioNet access and
@@ -8,9 +8,14 @@ checkpoints trained on them.
 
 This module is therefore a documented boundary rather than a loader. It records
 the linkage and split protocol so the contract is legible, and raises with a
-pointer to ``docs/datasets.md`` if anyone tries to instantiate it. Everything the
-demo notebook shows is generated from the synthetic scaffold instead, which needs
-no access at all.
+pointer to ``docs/datasets.md`` if anyone tries to instantiate it.
+
+The demo works around the boundary in two ways, neither of which is a substitute
+for the cohort. ``ppidm_pi.simulate`` generates beats from the scaffold, which
+needs no access at all. ``ppidm_pi.ecg`` ships 64 real beats from PTB-XL, an
+open-access database under CC BY 4.0, so scaffold alignment can be measured on
+hearts the scaffold did not generate; PTB-XL carries no electrolyte labels, so it
+supports nothing downstream of a concentration.
 
 See ``docs/reproducibility.md`` for what this repository can and cannot regenerate.
 """

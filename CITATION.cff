@@ -6,7 +6,9 @@ abstract: >-
   an auditable concentration-to-morphology closure followed by a fixed McSharry
   waveform generator, the Plausibility Index and its matched nulls, tangent and
   Fisher diagnostics, a constrained closure update, and the two-stage
-  Pi-reweighted PPIDM objective.
+  Pi-reweighted PPIDM objective. No credentialed or restricted data is
+  redistributed; the demo bundles 64 open-access PTB-XL beats under CC BY 4.0
+  so scaffold alignment can be checked on data the scaffold did not generate.
 type: software
 version: "1.0.0"
 license: MIT

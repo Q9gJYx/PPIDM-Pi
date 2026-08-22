@@ -43,5 +43,8 @@ jobs:
         # manuscript actually reports is orders of magnitude above the floor.
         run: python scripts/scaffold_geometry.py --check docs/scaffold_geometry.txt
 
+      - name: Shipped PTB-XL beats are intact
+        run: python scripts/build_ptbxl_beats.py --check
+
       - name: Smoke test
         run: python scripts/smoke_test.py

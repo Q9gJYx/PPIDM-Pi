@@ -33,12 +33,14 @@ env/
 # Agent scratch
 .claude/
 
-# Data: nothing is redistributed here. MIMIC-IV-ECG requires credentialed access
-# and forbids redistribution; the demo generates its beats from the scaffold.
-# List any shipped artifact explicitly so transient outputs never auto-track.
+# Data: nothing MIMIC-derived is redistributed here. MIMIC-IV-ECG requires
+# credentialed access and forbids redistribution. The one shipped artifact is
+# PTB-XL, which is CC BY 4.0 and may be redistributed with attribution.
+# List every shipped artifact explicitly so transient outputs never auto-track.
 data/*
 !data/.gitkeep
 !data/README.md
+!data/ptbxl_beats.npz
 
 # Run artifacts
 out/
@@ -47,3 +49,9 @@ results/
 logs/
 checkpoints/
 wandb/
+
+# Paper-side figure tooling, not part of this release. It carries its own copy of
+# the McSharry ODE with different solver settings and a different grid length, so
+# shipping it alongside ppidm_pi.scaffold would give two answers to "which code
+# produced this figure". It belongs in the manuscript repository.
+/demo/

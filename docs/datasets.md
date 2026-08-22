@@ -1,7 +1,8 @@
 # Data
 
-**No data is shipped or redistributed in this repository, and none is needed to
-run the demo.**
+**Nothing MIMIC-derived is shipped or redistributed here, and none of the
+paper's cohorts are needed to run the demo.** One small open artifact *is*
+shipped, and the difference matters: see "Real open beats" below.
 
 ## What the paper uses
 
@@ -44,6 +45,41 @@ mistake: magnesium is **mg/dL** throughout, not mEq/L.
 
 Only the normal anchor is the midpoint of a bounded interval. The hypo and hyper
 bins are open ended, so their anchors are prespecified modelling representatives.
+
+## Real open beats: `data/ptbxl_beats.npz`
+
+Sixty-four real 12-lead beats from PTB-XL, an open-access database released
+under CC BY 4.0, are committed to this repository. Redistribution is permitted
+with attribution, so the demo needs no network and no credentials.
+
+They exist to break a circularity. Every synthetic signal here comes out of
+`ppidm_pi.scaffold`, so any plausibility measured on it is guaranteed by
+construction; the scaffold cannot fail its own test. The PTB-XL beats are the
+one place in this repository where it could.
+
+What they show, computed in the notebook and asserted in `tests/test_ecg.py`:
+
+| Quantity | Value |
+|---|---|
+| Mean `Pi` against the canonical scaffold | about 0.147 |
+| Isotropic null at rank one, `1/L` | 0.0039 |
+| Null excess | about +0.143 |
+| Best leads | II, aVF, aVR |
+| Worst lead | V2 |
+| `Pi` after a quarter-beat phase error | about 0.013 |
+
+The ordering is what a single rotating dipole predicts: McSharry's generator
+produces one scalar trajectory, so it describes the frontal-plane limb leads
+better than the precordial leads, which sit close enough to the heart to see
+local rather than summed activity.
+
+**What they cannot show.** PTB-XL carries no serum electrolyte measurements, so
+it supports no claim whatsoever about concentration inference, closure slopes,
+identifiability or selective risk. It is evidence that the scaffold represents
+real ECG morphology above chance. It is not evidence for anything the paper
+concludes, and the paper does not cite it. Provenance, selection and
+preprocessing are in [`../data/README.md`](../data/README.md); the artifact is
+rebuilt by `python scripts/build_ptbxl_beats.py`.
 
 ## What the demo uses instead
 

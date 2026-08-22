@@ -54,8 +54,16 @@ def build_scaffolds() -> torch.Tensor:
                         for b in BIN_ORDER])
 
 
-def train(net, x0, y, scaffolds, sde, epochs, alpha, weights=None, beta=0.5, lr=2e-3):
+def train(net, x0, y, scaffolds, sde, epochs, alpha, seed, weights=None, beta=0.5, lr=2e-3):
     """One stage of training. Passing ``weights`` makes it the reweighted Stage 2.
+
+    ``seed`` drives a private generator rather than the global RNG, which is what
+    makes the two Stage-2 branches comparable. Called with the same seed, the
+    unweighted and reweighted branches see an identical sequence of diffusion
+    times and noise draws, so the only thing that differs between them is the
+    loss. Sharing the global stream instead lets the first branch to run advance
+    the RNG for the second, and at this cohort size that difference alone moves
+    the projection error by more than the reweighting does.
 
     The score term is trained over the full time range of eq:score-loss. The
     physics term is evaluated at t_star only. That is a demo choice, not a change
@@ -66,17 +74,18 @@ def train(net, x0, y, scaffolds, sde, epochs, alpha, weights=None, beta=0.5, lr=
     variance. t_star is the one time the manuscript itself singles out as well
     posed for reconstruction, so the demo uses it and says so.
     """
+    gen = torch.Generator().manual_seed(seed)
     opt = torch.optim.Adam(net.parameters(), lr=lr)
     t_star = sde.t_star()
     history = []
     for _ in range(epochs):
         opt.zero_grad()
-        t = sde.sample_t(x0.shape[0])
-        x_t, noise, sigma = sde.marginal(x0, t)
+        t = sde.sample_t(x0.shape[0], generator=gen)
+        x_t, noise, sigma = sde.marginal(x0, t, noise=torch.randn(x0.shape, generator=gen))
         s_term = score_matching_loss(net(x_t, t, y), noise, sigma, per_sample=True)
 
         t_p = torch.full((x0.shape[0],), t_star)
-        x_p, _, sigma_p = sde.marginal(x0, t_p)
+        x_p, _, sigma_p = sde.marginal(x0, t_p, noise=torch.randn(x0.shape, generator=gen))
         a_p = sde.alpha(t_p).reshape(-1, 1, 1)
         x0_hat = tweedie_denoise(x_p, net(x_p, t_p, y), a_p, sigma_p)
         # scaffolds[y] gathers each sample's own label scaffold, so the projection
@@ -89,13 +98,19 @@ def train(net, x0, y, scaffolds, sde, epochs, alpha, weights=None, beta=0.5, lr=
             loss = ppidm_pi_loss(s_term, p_term, weights, alpha=alpha, beta=beta)
         loss.backward()
         opt.step()
-        history.append(float(loss))
+        history.append(loss.detach().item())
     return history
 
 
-def projection_error(net, x0, y, scaffolds, sde):
-    """Per-sample physics error of the model's reconstruction, the thing L_phys drives."""
-    x0_hat = reconstruct(lambda x, t, lab: net(x, t, lab), x0, y, sde)
+def projection_error(net, x0, y, scaffolds, sde, seed):
+    """Per-sample physics error of the model's reconstruction, the thing L_phys drives.
+
+    The reconstruction draws noise, so every branch is scored against the same
+    draw. Otherwise each branch is measured on a different realization and the
+    comparison carries evaluation noise on top of training noise.
+    """
+    gen = torch.Generator().manual_seed(seed)
+    x0_hat = reconstruct(lambda x, t, lab: net(x, t, lab), x0, y, sde, generator=gen)
     return physics_loss(x0_hat, x0, scaffolds[y], per_sample=True).detach()
 
 
@@ -110,19 +125,25 @@ def run_once(seed: int, epochs: int, n: int, verbose: bool = True) -> dict:
     x0 = torch.from_numpy(x_np)
     y = torch.from_numpy(y_np)
 
-    net = ScoreNet1d(base_channels=16, channel_mults=(1, 2))
-    train(net, x0, y, scaffolds, sde, epochs, DEFAULTS["alpha_phys"])
-    weights = cache_pi_weights(lambda x, t, lab: net(x, t, lab), x0, y, scaffolds, sde)
-    before = projection_error(net, x0, y, scaffolds, sde)
+    # Three derived streams, so results never depend on the order calls are made in.
+    stage1_seed, stage2_seed, eval_seed = seed, seed + 10_000, seed + 20_000
 
+    net = ScoreNet1d(base_channels=16, channel_mults=(1, 2))
+    train(net, x0, y, scaffolds, sde, epochs, DEFAULTS["alpha_phys"], stage1_seed)
+    weights = cache_pi_weights(lambda x, t, lab: net(x, t, lab), x0, y, scaffolds, sde,
+                               generator=torch.Generator().manual_seed(stage1_seed))
+    before = projection_error(net, x0, y, scaffolds, sde, eval_seed)
+
+    # Both branches start from this checkpoint and consume the same stage2_seed
+    # stream, so the only difference between them is the objective.
     plain_net = copy.deepcopy(net)
-    train(plain_net, x0, y, scaffolds, sde, epochs, DEFAULTS["alpha_phys"])
-    plain = projection_error(plain_net, x0, y, scaffolds, sde)
+    train(plain_net, x0, y, scaffolds, sde, epochs, DEFAULTS["alpha_phys"], stage2_seed)
+    plain = projection_error(plain_net, x0, y, scaffolds, sde, eval_seed)
 
     pi_net = copy.deepcopy(net)
-    train(pi_net, x0, y, scaffolds, sde, epochs, DEFAULTS["alpha_phys"],
+    train(pi_net, x0, y, scaffolds, sde, epochs, DEFAULTS["alpha_phys"], stage2_seed,
           weights=weights, beta=DEFAULTS["beta_pi"])
-    reweighted = projection_error(pi_net, x0, y, scaffolds, sde)
+    reweighted = projection_error(pi_net, x0, y, scaffolds, sde, eval_seed)
 
     median = weights.median()
     out = {"weights": weights, "net": pi_net, "x0": x0, "y": y,
@@ -155,11 +176,15 @@ def sweep(seeds, epochs: int, n: int) -> int:
         arr = np.array(values)
         print(f"{'':5} {name:10s} {arr.mean():>+11.4f} {arr.min():>+9.4f} "
               f"{arr.max():>+9.4f} {int((arr < 0).sum())}/{len(arr):>4}")
-    print("\nNegative means PPIDM-Pi has the lower projection error.")
-    print("At this toy scale the direction is not stable across seeds. That is a")
-    print("property of the demo, not a result: the manuscript's own claim rests on")
-    print("one accepted update out of six candidates, on real cohorts, and it says")
-    print("explicitly that a single accepted update is not a method claim.")
+    print("\nNegative means PPIDM-Pi has the lower projection error. Both branches")
+    print("share one noise stream, so the only difference between them is the loss.")
+    print("Over ten seeds the mean favours PPIDM-Pi in every stratum and it wins most")
+    print("of them, but the range crosses zero, so a single run settles nothing.")
+    print("That is a property of a 128-beat synthetic cohort, not a result: the")
+    print("cohort comes out of the very scaffold the physics term projects onto, and")
+    print("the manuscript's own claim rests on one accepted update out of six")
+    print("candidates, on real cohorts, with the explicit caveat that a single")
+    print("accepted update is not a method claim.")
     return 0
 
 
@@ -198,12 +223,13 @@ def main() -> int:
         d = row["ppidm_pi"] - row["ppidm"]
         print(f"{name:10s} {row['n']:>4} {row['stage1']:>9.4f} {row['ppidm']:>9.4f} "
               f"{row['ppidm_pi']:>10.4f} {d:>+9.4f}")
-    print("\nOne seed is one draw. Run --seeds 42,123,456,789,1011 for the spread;")
-    print("at this scale the sign of the difference is not stable, and the demo")
-    print("shows the mechanism rather than evidence for it.")
+    print("\nOne seed is one draw. Run --seeds 42,123,456,789,1011,7,99,2024,31337,555")
+    print("for the spread; the mean favours PPIDM-Pi in every stratum but the range")
+    print("crosses zero, so the demo shows the mechanism rather than evidence for it.")
 
     print("\n--- deployment: recompute Pi from a Stage-2 reconstruction ---")
-    x0_hat = reconstruct(lambda x, t, lab: net(x, t, lab), x0, y, sde)
+    x0_hat = reconstruct(lambda x, t, lab: net(x, t, lab), x0, y, sde,
+                         generator=torch.Generator().manual_seed(args.seed + 20_000))
     pi_deploy = plausibility_index(x0_hat, scaffolds[y].unsqueeze(1)).numpy()
     eta = threshold_for_coverage(pi_deploy, 0.8)
     dropped = abstain(pi_deploy, eta)

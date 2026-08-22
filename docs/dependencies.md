@@ -12,10 +12,16 @@
 | Tweedie one-step denoiser | standard result | reimplemented | our code is MIT |
 | Score network and bin classifier | this work | implementation choice, **not specified by the paper** | MIT |
 | MIMIC-IV-ECG | PhysioNet | **not redistributed**, see `docs/datasets.md` | PhysioNet credentialed DUA |
+| PTB-XL beats in `data/` | Wagner et al. (2020) | 64 records, redistributed with attribution | CC BY 4.0 |
 
 **No third-party source code is vendored in this repository.** The McSharry
 generator is written from the equations in the published paper, not ported from
 any implementation of it.
+
+One third-party *data* artifact is redistributed: `data/ptbxl_beats.npz`, 64
+beats derived from PTB-XL. Its licence permits this and the attribution is in
+[`../data/README.md`](../data/README.md). The paper makes no claim resting on
+it.
 
 ## Runtime dependencies
 
@@ -46,6 +52,16 @@ reviewer asking which one produced a given figure would have got two answers.
 ## Citing the underlying model
 
 ```bibtex
+@article{wagner2020ptbxl,
+  title   = {{PTB-XL}, a large publicly available electrocardiography dataset},
+  author  = {Wagner, Patrick and Strodthoff, Nils and Bousseljot, Ralf-Dieter and
+             Kreiseler, Dieter and Lunze, Fatima I. and Samek, Wojciech and
+             Schaeffter, Tobias},
+  journal = {Scientific Data},
+  volume  = {7}, number = {1}, pages = {154}, year = {2020},
+  doi     = {10.1038/s41597-020-0495-6}
+}
+
 @article{mcsharry2003dynamical,
   title   = {A dynamical model for generating synthetic electrocardiogram signals},
   author  = {McSharry, Patrick E. and Clifford, Gari D. and Tarassenko, Lionel
