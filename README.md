@@ -1,108 +1,234 @@
-# PPIDM-Pi
+# PPIDM-Pi: Auditing and Refining Partial-Physics Models
 
-**Plausibility-Index Partial Physics-Informed Diffusion Model for ECG-Electrolyte Inference**
+**A partial-physics model is only worth having if you can tell when its scaffold is wrong.**
 
-This repository contains the core model code for PPIDM-Pi, a diffusion model that integrates cardiac electrophysiology priors (Nernst equation, McSharry ECG model) into the score-matching objective via a learned plausibility index.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.0%2B-ee4c2c.svg)](https://pytorch.org)
 
-## Architecture Overview
+Reference implementation for **"Auditing and Refining Partial-Physics Models: Scaffold
+Adequacy, Local Identifiability and ECG-Based Electrolyte Inference"** by Juntang Wang,
+Sheng'en Li, Yihan Wang, Duanduan Wang, Dongmian Zou and Shixin Xu (Zu Chongzhi Center,
+Duke Kunshan University, and Dartmouth College). Equal contribution: Juntang Wang,
+Sheng'en Li, Yihan Wang, Duanduan Wang. Corresponding author: Shixin Xu
+(`shixin.xu@duke.edu`).
 
-```
-  ECG x_0 ──► Forward Process (VP-SDE) ──► x_t
-                                              │
-                   ┌──────────────────────────┘
-                   ▼
-            ┌─────────────┐    t (timestep)
-            │  1-D U-Net  │◄── y (electrolyte class)
-            │   ε_θ(x,t,y)│
-            └──────┬──────┘
-                   │  ε_pred
-                   ▼
-            Tweedie ──► x̂_0
-                   │
-       ┌───────────┴───────────┐
-       ▼                       ▼
-   K(x̂_0; y)              U(x̂_0; y)
-   physics proj.           residual
-       │                       │
-       └───────┬───────────────┘
-               ▼
-        Π = ||K||²/(||K||²+||U||²)
-               │
-               ▼
-  Loss = L_score + α · Π^β · L_phys
-```
+> Partial-physics models combine structural prior knowledge, uncertain closure relations
+> and learned residual structure. Their value therefore depends on detecting when a
+> specified scaffold is wrong and using that diagnosis to revise it. We develop this
+> Audit-Refine view for electrocardiogram-based electrolyte inference. The executable
+> scaffold is a reference-anchored, auditable concentration-to-morphology closure followed
+> by a fixed phenomenological McSharry waveform generator. Electrophysiology and clinical
+> ECG evidence specify admissible waveform regions, directions, reference points and
+> smoothness constraints; they do not supply the missing serum-to-surface map. Orthogonal
+> projection defines the Plausibility Index Pi. Rank-one Pi is a squared cosine on
+> projective scaffold space, whereas its finite-rank extension requires rank-matched nulls.
+> Local inverse information instead depends on the scaffold tangent and residual
+> covariance. The audit therefore tests alignment, held-out concentration response,
+> residual concentration dependence, tangent and Fisher information, inverse error, and
+> robustness to representation, preprocessing and confounding. In analyte-specific
+> MIMIC-IV-ECG cohorts, 4 of 7 analyte-scaffold evaluations pass their gate. Only the
+> potassium reduced-rank spline is accepted: it lowers held-out MAE from 0.417 to 0.396
+> mEq/L, a 5.0% relative reduction. Calcium and magnesium spline changes are smaller and
+> unresolved. Fusing Pi with confidence reduces potassium AURC from 0.199 to 0.187,
+> although a concentration-permutation control shows that only part of this gain is
+> concentration specific. Low Pi is thus a prompt to audit the current forward model, not
+> evidence that the ECG lacks information about an analyte.
+
+## News
+
+- **2026-08** Manuscript in preparation for the *Bulletin of Mathematical Biology* topical
+  collection "Data-Driven and Theoretical Advances in Mathematical Biology".
+
+## Method
+
+1. **The executable scaffold.** A closure `q_phi` maps serum concentration to five lobe
+   parameters, then a fixed McSharry generator turns those into a waveform. The generator
+   is never refit. Prior physiology restricts which closures are admissible; it does not
+   compute one.
+2. **The Plausibility Index.** Orthogonal projection splits an observation into the part
+   the scaffold represents and the part it does not, and Pi scores the split by energy
+   share. At rank one this is exactly a squared cosine.
+3. **Nulls, not raw scores.** A larger subspace scores higher for free, since
+   `E[Pi_S] = r/L`. Everything reported is a null excess against a rank- and
+   covariance-matched null.
+4. **Audit then refine.** Five gates test alignment, biological validity, residual closure,
+   inverse information and source attribution. A correction is proposed inside an
+   admissible set and accepted only out of sample.
 
 ## Installation
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/PPIDM-Pi.git
+git clone https://github.com/Q9gJYx/PPIDM-Pi.git
 cd PPIDM-Pi
 
-# Install in development mode (requires PyTorch, NumPy, SciPy, tqdm)
+# With conda
+conda env create -f environment.yml
+conda activate ppidm-pi
+
+# Or with pip
 pip install -e .
 
-# For running tests
-pip install -e ".[test]"
+# Optional: notebook and plotting extras
+pip install -e ".[demo]"
 ```
 
-## Module Overview
+## Demo
 
-| Module | Description |
-|--------|-------------|
-| `ppidm_pi.physics` | Nernst equation, McSharry ODE ECG template, projection operators K/U, plausibility index Π |
-| `ppidm_pi.unet` | 1-D U-Net score network with sinusoidal timestep embedding and class-conditioned AdaptiveGroupNorm |
-| `ppidm_pi.diffusion` | Cosine noise schedule, forward process, Tweedie denoising, score-matching + physics losses, DDPM sampler |
-| `ppidm_pi.classifier` | 1-D ResNet-18 for downstream ECG electrolyte classification |
-| `ppidm_pi.data` | MIMIC-IV-ECG dataset stub with preprocessing documentation |
-| `ppidm_pi.metrics` | FID, MMD, PSD distance, AURC, ECE, Brier score |
+Run the audit on Colab:
 
-## Data
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Q9gJYx/PPIDM-Pi/blob/main/notebooks/demo_ppidm_pi.ipynb)
 
-This project uses the [MIMIC-IV-ECG](https://physionet.org/content/mimic-iv-ecg/1.0/) dataset from PhysioNet (credentialed access required).
-
-**Preprocessing steps:**
-
-1. Download 12-lead ECGs (500 Hz, 10 seconds) from MIMIC-IV-ECG
-2. Segment into individual beats and resample to 256 samples
-3. Match with lab results from MIMIC-IV Clinical (chartevents table)
-4. Bin electrolyte values into low/normal/high:
-   - K⁺: <3.5 / 3.5–5.0 / >5.0 mEq/L
-   - Ca²⁺: <8.5 / 8.5–10.5 / >10.5 mg/dL
-   - Mg²⁺: <1.7 / 1.7–2.2 / >2.2 mEq/L
+It builds the scaffold from scratch, verifies that Pi is a squared cosine, shows a random
+rank-32 subspace beating the true scaffold on raw Pi before null excess reverses the
+verdict, reproduces the paper's Appendix B tangent numbers to every published digit, and
+runs the two-stage PPIDM-Pi objective end to end. **No data is downloaded and none is
+needed**, because the scaffold is a synthetic ODE. About two minutes on a Colab CPU, no
+GPU. See [`notebooks/demo_ppidm_pi.ipynb`](notebooks/demo_ppidm_pi.ipynb).
 
 ## Quick Start
 
 ```python
 import torch
 from ppidm_pi import (
-    mcsharry_template,
-    physics_projection,
-    physics_residual,
-    plausibility_index,
+    scaffold_at, as_scaffold, plausibility_index, null_excess, isotropic_null, convergence,
 )
 
-# Generate a physics-informed ECG template for normal potassium
-template = mcsharry_template(electrolyte="K", bin_idx=1, length=256)
-print(template.shape)  # torch.Size([256])
+# t_phi(c): the closure at a concentration, then the fixed generator.
+t = as_scaffold(scaffold_at("K+", 5.50))       # hyperkalaemic anchor, [256]
+x = torch.randn(8, 12, 256)                    # a 12-lead batch
 
-# Decompose a synthetic ECG into physics/residual components
-ecg = torch.randn(256)
-K = physics_projection(ecg, template)   # physics-aligned component
-U = physics_residual(ecg, template)     # residual component
-pi = plausibility_index(ecg, template)  # Π ∈ [0, 1]
+pi = plausibility_index(x, t)                  # [8], per lead then meaned
+print(pi.shape, null_excess(pi.mean().item(), rank=1, length=256))
+print("a rank-1 scaffold starts from", isotropic_null(1, 256))
 
-# Verify orthogonal decomposition
-assert torch.allclose(ecg, K + U, atol=1e-5)
-print(f"Plausibility index: {pi.item():.4f}")
+# Tangent geometry: alignment and local information are different quantities.
+g = convergence("K+")
+print(f"J = {g['J']:.5g}   A = {g['A']:.6f}")  # 0.00020598   0.043507
 ```
 
-## Testing
+## Substituting your own closure
+
+Any callable `c -> (a, b, theta)` returning three length-5 arrays works, provided it
+recovers the canonical morphology at the reference concentration:
+
+```python
+import numpy as np
+from ppidm_pi.scaffold import A_I, B_I, THETA, waveform
+
+def my_closure(c):
+    a, b, theta = A_I.copy(), B_I.copy(), THETA.copy()
+    a[4] = a[4] + 0.1125 * (c - 4.25)          # your rule here
+    return a, b, theta
+
+assert np.allclose(np.concatenate(my_closure(4.25)), np.concatenate((A_I, B_I, THETA)))
+t = waveform(*my_closure(5.5))
+```
+
+See [`docs/scaffold.md`](docs/scaffold.md) for the full contract, including what the
+admissible set requires of a correction.
+
+## Repository Structure
+
+```
+PPIDM-Pi/
+├── ppidm_pi/
+│   ├── scaffold.py       # closure q_phi and the fixed McSharry generator G_M
+│   ├── plausibility.py   # Pi, its finite-rank and whitened forms, matched nulls
+│   ├── geometry.py       # tangent J and A, Fisher information, projective separation
+│   ├── admissible.py     # residual localization and the constrained closure update
+│   ├── diffusion.py      # VP-SDE, PPIDM objectives, the two-stage Pi bridge
+│   ├── selective.py      # abstention, selective risk, normalized AURC
+│   ├── nets.py           # score network and classifier; not specified by the paper
+│   ├── simulate.py       # synthetic cohorts for the demo; no substitute for MIMIC
+│   └── data.py           # the MIMIC-IV-ECG boundary; nothing is redistributed
+├── notebooks/
+│   └── demo_ppidm_pi.ipynb    # Colab-runnable audit, outputs committed
+├── scripts/
+│   ├── scaffold_geometry.py   # regenerates every Appendix B number
+│   └── smoke_test.py          # the notebook's claims without Jupyter or a network
+├── examples/demo.py           # two-stage PPIDM-Pi end to end, with a seed sweep
+├── tests/                     # one module per source module, plus test_paper_numbers.py
+├── docs/
+│   ├── scaffold.md            # the interface contract
+│   ├── datasets.md            # MIMIC-IV-ECG access and the linkage protocol
+│   ├── dependencies.md        # provenance and attribution
+│   ├── reproducibility.md     # what regenerates and what does not
+│   └── scaffold_geometry.txt  # committed output of the geometry script
+├── ROADMAP.md   CITATION.cff   .zenodo.json   environment.yml   LICENSE
+```
+
+## Hyperparameters
+
+| Parameter | Symbol | Value | Description |
+|---|---|---|---|
+| `beta_min`, `beta_max` | | 0.1, 20 | VP-SDE linear noise schedule, `t` in (0, 1] |
+| training time | `t` | `U(1e-5, 1)` | sampling distribution |
+| score weighting | `lambda(t)` | `sigma_t^2` | denoising score matching |
+| physics weighting | `w(t)` | constant | `alpha` carries the scale |
+| reverse steps | | 1000 | ancestral sampler |
+| reconstruction time | `t*` | 0.258960 | **defined** by `alpha_t = sigma_t = 1/sqrt(2)`, not tuned |
+| physics weight | `alpha` | 0.1 | Stage 1 |
+| reweighting exponent | `beta` | 0.5 | Stage 2, validation selected (`beta = 1` is the candidate baseline) |
+| coverage grid | `zeta` | 0.6, 0.7, 0.8, 0.9 | AURC is normalized by the 0.3 window width |
+| seeds | | 42, 123, 456, 789, 1011 | algorithmic replicates within one fixed split |
+
+## Development
 
 ```bash
-pytest tests/ -v
+pytest                                    # 317 tests, about 5 seconds
+python scripts/scaffold_geometry.py       # regenerate the Appendix B report
+python scripts/smoke_test.py              # no Jupyter, no network
+python examples/demo.py                   # two-stage fit on synthetic beats
+python examples/demo.py --seeds 42,123,456,789,1011   # the honest seed sweep
+ruff check .
+mypy ppidm_pi/
 ```
+
+`tests/test_paper_numbers.py` is worth singling out: it checks the published tables against
+each other and against the relations the manuscript states, so the repository cannot drift
+from the paper without a test going red.
+
+## Reproducibility
+
+The scaffold is a synthetic ODE, so everything analytic in the paper regenerates here
+exactly, including a byte-for-byte match to the Appendix B report released with the
+manuscript. Everything empirical comes from MIMIC-IV-ECG under a data use agreement that
+requires credentialed access and forbids redistribution, and **no number from those tables
+is recomputed, estimated or simulated here**. The executable E0 to E6 rerun bundle is not
+in this release; see [`docs/reproducibility.md`](docs/reproducibility.md) and
+[`ROADMAP.md`](ROADMAP.md).
+
+## Dependencies and Attribution
+
+The McSharry generator is a clean reimplementation from the equations and Table 1 of
+McSharry et al. (2003), not a port, and no third-party source is vendored here. The score
+network and classifier are implementation choices: the manuscript specifies no
+architecture, and nothing in `ppidm_pi/nets.py` should be read as part of the method. See
+[`docs/dependencies.md`](docs/dependencies.md) for the full provenance table.
+
+## Acknowledgments
+
+We thank the authors of the McSharry dynamical ECG model, whose generator this work treats
+as its fixed waveform stage, and the MIMIC-IV and MIMIC-IV-ECG teams at PhysioNet for
+curating the records the empirical work depends on.
+
+## Citation
+
+```bibtex
+@article{wang2026auditing,
+  title   = {Auditing and Refining Partial-Physics Models: Scaffold Adequacy,
+             Local Identifiability and ECG-Based Electrolyte Inference},
+  author  = {Wang, Juntang and Li, Sheng'en and Wang, Yihan and Wang, Duanduan
+             and Zou, Dongmian and Xu, Shixin},
+  year    = {2026},
+  note    = {In preparation}
+}
+```
+
+A machine-readable [CITATION.cff](CITATION.cff) is also provided, which GitHub renders into
+a "Cite this repository" button on the project page.
 
 ## License
 
-MIT
+Released under the MIT License. See [LICENSE](LICENSE) for details.

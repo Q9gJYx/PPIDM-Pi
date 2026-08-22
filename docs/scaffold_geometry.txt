@@ -1,0 +1,77 @@
+Full-scaffold tangent geometry (E2 section 5.1)
+==============================================================================
+L = 256 samples/beat, heart rate 60 bpm, McSharry (2003) Table 1 parameters
+
+Lobe-level references (validation of the machinery)
+   Gaussian lobe              amplitude 1.0000  width 0.3333  phase 0.0000   <- the manuscript proposition (1, 1/3, 0)
+   derivative-of-Gaussian     amplitude 1.0000  width 0.6000  phase 0.0000   <- the forcing actually used (1, 3/5, 0)
+
+K+  (amplitude channel, per mEq/L)
+   steps           [0.1, 0.05, 0.025]
+   J by step       ['0.00020598', '0.00020598', '0.00020598']
+   A by step       ['0.043507', '0.043507', '0.043507']
+   J  = 0.00020598      (rel. spread across steps 5.97e-11)
+   A  = 0.0435      (abs. spread across steps 3.19e-11)
+   J/||t||^2 = 0.00097259   per (mEq/L)^2
+   lobe constants for this channel: Gaussian 1.0000, deriv-of-Gaussian 1.0000   (full scaffold A = 0.0435)
+   scaffold-implied slope of 'sharpness' = +1.04e-11  (dimensionless ratio) per mEq/L
+      by step ['+1.071e-12', '+8.171e-13', '+1.04e-11']
+
+Ca2+  (phase channel, per mg/dL)
+   steps           [0.2, 0.1, 0.05]
+   J by step       ['1.307e-05', '1.307e-05', '1.307e-05']
+   A by step       ['0.000248', '0.000248', '0.000248']
+   J  = 1.307e-05      (rel. spread across steps 4.71e-05)
+   A  = 0.0002      (abs. spread across steps 1.61e-08)
+   J/||t||^2 = 6.1715e-05   per (mg/dL)^2
+   lobe constants for this channel: Gaussian 0.0000, deriv-of-Gaussian 0.0000   (full scaffold A = 0.0002)
+   scaffold-implied slope of 'qt_ms' = -3.183  ms per mg/dL
+      by step ['-3.183', '-3.183', '-3.183']
+
+Mg2+  (width channel, per mg/dL)
+   steps           [0.05, 0.025, 0.0125]
+   J by step       ['0.00014653', '0.00014653', '0.00014653']
+   A by step       ['0.084217', '0.084217', '0.084217']
+   J  = 0.00014653      (rel. spread across steps 1.62e-06)
+   A  = 0.0842      (abs. spread across steps 1.50e-07)
+   J/||t||^2 = 0.00069189   per (mg/dL)^2
+   lobe constants for this channel: Gaussian 0.3333, deriv-of-Gaussian 0.6000   (full scaffold A = 0.0842)
+   scaffold-implied slope of 't_half_width_ms' = +6.804  ms per mg/dL
+      by step ['+6.804', '+6.804', '+6.804']
+
+Projective separation of the three bin scaffolds (E2 section 5.1)
+   d_P is the chordal rank-one distance sqrt(2(1-rho_P));
+   ||P1-P2||_2 is the spectral distance between the rank-two
+   projectors onto span{t(c), t'(c)}.  norm_ratio is
+   ||t' - proj_t t'||/||t||, a magnitude ratio, not an angle.
+   K+ is exactly zero at rank two: see the docstring.
+K+   anchors H=3  N=4.25  Hy=5.5   step 0.025
+   d_P            (H,N) 0.0378  (N,Hy) 0.0384  (H,Hy) 0.0762
+   ||P1-P2||_2    (H,N) 0.0000  (N,Hy) 0.0000  (H,Hy) 0.0000
+   delta_P^(2) = 5.478e-11   norm_ratio H=0.03 N=0.0305 Hy=0.031
+Ca2+   anchors H=7.5  N=9.5  Hy=11.5   step 0.05
+   d_P            (H,N) 0.0157  (N,Hy) 0.0157  (H,Hy) 0.0313
+   ||P1-P2||_2    (H,N) 0.1216  (N,Hy) 0.1216  (H,Hy) 0.2411
+   delta_P^(2) = 0.1216   norm_ratio H=0.00785 N=0.00785 Hy=0.00786
+Mg2+   anchors H=1.4  N=1.95  Hy=2.5   step 0.0125
+   d_P            (H,N) 0.0135  (N,Hy) 0.0141  (H,Hy) 0.0277
+   ||P1-P2||_2    (H,N) 0.0243  (N,Hy) 0.0236  (H,Hy) 0.0479
+   delta_P^(2) = 0.02362   norm_ratio H=0.0241 N=0.0252 Hy=0.0263
+
+Lobe energy budget of the integrated scaffold
+   ||t||^2 = 0.211784
+   P   a_i   +1.20   peak |z| 0.01137   energy 0.0022677   fraction 0.0107
+   Q   a_i   -5.00   peak |z| 0.00768   energy 0.00042478   fraction 0.0020
+   R   a_i  +30.00   peak |z| 0.04600   energy 0.24617   fraction 1.1624
+   S   a_i   -7.50   peak |z| 0.01128   energy 0.00096097   fraction 0.0045
+   T   a_i   +0.75   peak |z| 0.01768   energy 0.0091547   fraction 0.0432
+   R:T peak ratio in z   2.60   (a_R/a_T = 40)
+   R:T energy ratio      26.9
+
+Scaffold-direction change under a fixed parameter error, 1 - cos^2
+(the second column of the manuscript's scaffold-perturbation table)
+   T amplitude a_T +-15%      +: 0.00094  -: 0.00092  mean: 0.00093
+   QT phase theta_T +-10%     +: 0.00373  -: 0.00373  mean: 0.00373
+   T width b_T +-15%          +: 0.00716  -: 0.00446  mean: 0.00581
+   QT phase theta_T +-20%     +: 0.01402  -: 0.01405  mean: 0.01404
+

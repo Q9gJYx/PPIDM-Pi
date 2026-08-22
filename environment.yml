@@ -1,0 +1,15 @@
+name: ppidm-pi
+channels:
+  - pytorch
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - numpy>=1.24
+  - scipy>=1.10
+  - pytorch>=2.0
+  - matplotlib>=3.7
+  - jupyter
+  - ipykernel
+  - pytest>=7.3
+  - pip
