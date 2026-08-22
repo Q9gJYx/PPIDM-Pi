@@ -23,6 +23,24 @@ Those land wherever a given BLAS and SciPy build's roundoff puts them, around
 compares everything else to a relative 1e-6. The smallest value the manuscript
 reports is A = 0.000248 for calcium, five orders of magnitude above that floor.
 
+## Checked against real data the scaffold did not generate
+
+Every item above is computed on signals produced by the scaffold itself, so it
+verifies the implementation rather than the model: a scaffold cannot fail its own
+test. One check is different.
+
+| Result | How | Check |
+|---|---|---|
+| The scaffold clears the isotropic null on 64 real 12-lead beats, excess about +0.143 against 1/L = 0.0039 | `python scripts/smoke_test.py` | `tests/test_ecg.py` |
+| Frontal limb leads score highest, V2 lowest, as a single-dipole model predicts | same | `tests/test_ecg.py` |
+| A quarter-beat phase error collapses Pi back toward the null | same | `tests/test_ecg.py` |
+
+The beats come from PTB-XL under CC BY 4.0 and ship in `data/ptbxl_beats.npz`;
+see [`../data/README.md`](../data/README.md). They carry no electrolyte
+measurements, so they bear on scaffold adequacy only and on nothing the paper
+concludes. The paper does not use PTB-XL and this is not a reproduction of any
+result in it.
+
 ## Checked for internal consistency, not regenerated
 
 `tests/test_paper_numbers.py` mirrors the numeric relations of the manuscript's

@@ -14,9 +14,10 @@ a training pipeline:
 - ``selective``   abstention, selective risk and normalized AURC
 - ``nets``        a small score network and classifier, not specified by the paper
 - ``simulate``    synthetic cohorts for the demo; no substitute for MIMIC
+- ``ecg``         64 open PTB-XL beats, so the audit can be pointed at real hearts
 - ``data``        the MIMIC-IV-ECG boundary; nothing is redistributed
 
-``scaffold``, ``geometry``, ``admissible``, ``selective`` and ``simulate`` are
+``scaffold``, ``geometry``, ``admissible``, ``selective``, ``simulate`` and ``ecg`` are
 NumPy and SciPy only. ``plausibility``, ``diffusion`` and ``nets`` need torch, and
 are loaded lazily, so
 
@@ -42,6 +43,7 @@ from .admissible import (
     update_closure,
     width_matched_null,
 )
+from .ecg import LEADS, load_ptbxl_beats, ptbxl_metadata
 from .geometry import (
     convergence,
     direction_change,
@@ -112,7 +114,7 @@ def __getattr__(name: str) -> Any:
 
 
 def __dir__() -> list[str]:
-    return sorted(set(globals()) | set(_LAZY_NAMES))
+    return sorted(set(__all__) | set(_LAZY_NAMES))
 
 
 __all__ = [
@@ -192,4 +194,8 @@ __all__ = [
     # synthetic cohorts for demos; the paper specifies no generative model
     "bin_concentrations",
     "simulate_cohort",
+    # real open beats (PTB-XL, CC BY 4.0); not the paper's cohort
+    "LEADS",
+    "load_ptbxl_beats",
+    "ptbxl_metadata",
 ]

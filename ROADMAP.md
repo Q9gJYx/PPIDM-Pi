@@ -24,10 +24,24 @@ The one accepted residual update, the rank-two potassium reduced-rank spline, is
 not released here. The manuscript's refinement figure does not draw the fitted
 basis for exactly this reason.
 
+## Partly delivered: a public surrogate
+
+`data/ptbxl_beats.npz` ships 64 real 12-lead beats from PTB-XL (CC BY 4.0), so
+the **alignment** half of the audit can now be exercised on data the scaffold did
+not generate: null excess, per-lead structure and phase sensitivity all run
+without credentialed access.
+
+It stops there. PTB-XL carries no serum electrolyte measurements, so the E1 gate
+proper, which tests held-out concentration response, cannot be run on it, nor can
+anything downstream of a concentration label. Closing that needs either a public
+ECG dataset with paired electrolytes or the deposited MIMIC bundle above. This
+addition does not reduce the E0 to E6 gap.
+
 ## Planned
 
-- A worked E1 example on a public surrogate dataset, so the audit gates can be
-  exercised end to end without credentialed access.
+- A worked E1 example on a public dataset carrying paired electrolyte
+  measurements, so the concentration-response gates can also be exercised without
+  credentialed access.
 - Whitened Pi and `I_Sigma` against an estimated residual covariance in the demo,
   rather than the isotropic reference.
 - Exact-version environment locks alongside the current floor pins.
