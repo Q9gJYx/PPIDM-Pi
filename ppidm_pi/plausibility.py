@@ -62,8 +62,10 @@ def project(x: torch.Tensor, t: torch.Tensor) -> torch.Tensor:
     Returns:
         Tensor of the same shape as ``x``.
     """
-    coeff = (x * t).sum(dim=-1, keepdim=True) / ((t * t).sum(dim=-1, keepdim=True) + EPS)
-    return coeff * t
+    # Clamped rather than offset, so the projection of a well-scaled signal is
+    # exact. See projective_distance for why the difference is not cosmetic.
+    denom = torch.clamp((t * t).sum(dim=-1, keepdim=True), min=EPS)
+    return (x * t).sum(dim=-1, keepdim=True) / denom * t
 
 
 def residual(x: torch.Tensor, t: torch.Tensor) -> torch.Tensor:
@@ -217,8 +219,13 @@ def projective_distance(t1: torch.Tensor, t2: torch.Tensor) -> torch.Tensor:
     limiting case: if every t(y) spans the same line then d_P = 0 and Pi carries
     no label information at all, however well it aligns.
     """
-    u1 = t1 / (t1.norm() + EPS)
-    u2 = t2 / (t2.norm() + EPS)
+    # Clamp the norm rather than adding EPS to it. An additive guard perturbs the
+    # normalization by EPS/||t||, which differs between two scaffolds of different
+    # scale, and d_P takes a square root of (1 - rho), so a relative perturbation
+    # of 1e-12 surfaces at 1e-6. Clamping guards the degenerate case and leaves
+    # every non-degenerate one exact.
+    u1 = t1 / torch.clamp(t1.norm(), min=EPS)
+    u2 = t2 / torch.clamp(t2.norm(), min=EPS)
     rho = (u1 * u2).sum().abs()
     return torch.sqrt(torch.clamp(2.0 * (1.0 - rho), min=0.0))
 

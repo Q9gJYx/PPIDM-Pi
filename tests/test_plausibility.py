@@ -174,7 +174,18 @@ class TestProjectiveDistance:
     """eq:degeneracy and corollary "uninformative"."""
 
     def test_zero_for_collinear_scaffolds(self, t_k):
-        assert projective_distance(t_k, -2.0 * t_k).item() == pytest.approx(0.0, abs=1e-6)
+        """d_P vanishes for collinear scaffolds, whatever the sign or scale.
+
+        The tolerance reflects the arithmetic, not the identity. d_P takes a
+        square root of (1 - rho), and at float32 rho lands a few times 1e-7 below
+        one, which the square root turns into a few times 1e-4. The double
+        precision case below pins the identity itself.
+        """
+        assert projective_distance(t_k, -2.0 * t_k).item() == pytest.approx(0.0, abs=2e-3)
+
+    def test_zero_for_collinear_scaffolds_in_double_precision(self, t_k):
+        d = projective_distance(t_k.double(), -2.0 * t_k.double())
+        assert d.item() == pytest.approx(0.0, abs=1e-7)
 
     def test_maximal_for_orthogonal_scaffolds(self):
         a = torch.zeros(8)

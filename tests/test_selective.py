@@ -33,9 +33,18 @@ class TestAurc:
         assert aurc(risks) == pytest.approx(printed, abs=5e-4)
 
     def test_differs_from_an_unnormalized_area(self):
-        """The manuscript says the two are "correspondingly not comparable"."""
+        """The manuscript says the two are "correspondingly not comparable".
+
+        Written out rather than compared against a NumPy helper: ``np.trapz`` was
+        removed in NumPy 2.0, and the point here is the factor of the window
+        width, which is easier to see stated directly.
+        """
         risks = [0.153, 0.181, 0.214, 0.249]
-        assert aurc(risks) != pytest.approx(np.trapz(risks, COVERAGE_GRID), abs=1e-3)
+        width = COVERAGE_GRID[-1] - COVERAGE_GRID[0]
+        unnormalized = aurc(risks) * width
+        assert unnormalized == pytest.approx(0.0596, abs=5e-4)
+        assert aurc(risks) / unnormalized == pytest.approx(1.0 / width, rel=1e-9)
+        assert abs(aurc(risks) - unnormalized) > 0.1
 
     def test_grid_is_the_prespecified_four_levels(self):
         assert COVERAGE_GRID == (0.6, 0.7, 0.8, 0.9)
