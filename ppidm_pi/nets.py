@@ -108,8 +108,12 @@ class ScoreNet1d(nn.Module):
 
         self.out_norm = nn.GroupNorm(math.gcd(8, ch), ch)
         self.out = nn.Conv1d(ch, in_channels, 3, padding=1)
+        # Start at an exactly zero score, so the first Tweedie reconstruction is
+        # the identity rather than noise. Conv1d always allocates a bias here, but
+        # the attribute is typed as optional.
         nn.init.zeros_(self.out.weight)
-        nn.init.zeros_(self.out.bias)
+        if self.out.bias is not None:
+            nn.init.zeros_(self.out.bias)
 
     def forward(self, x: torch.Tensor, t: torch.Tensor, y: torch.Tensor,
                 sigma: torch.Tensor | None = None) -> torch.Tensor:
