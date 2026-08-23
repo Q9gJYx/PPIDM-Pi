@@ -168,9 +168,9 @@ PPIDM-Pi/
 │   ├── scaffold.md            # the interface contract
 │   ├── datasets.md            # MIMIC-IV-ECG access and the linkage protocol
 │   ├── dependencies.md        # provenance and attribution
-│   ├── reproducibility.md     # what regenerates and what does not
+│   ├── reproducibility.md     # public and credentialed checks
 │   └── scaffold_geometry.txt  # committed output of the geometry script
-├── ROADMAP.md   CITATION.cff   .zenodo.json   environment.yml   LICENSE
+├── CITATION.cff   .zenodo.json   environment.yml   LICENSE
 ```
 
 ## Hyperparameters
@@ -214,11 +214,13 @@ that every value the Appendix B report prints still matches, and it matches the 
 released with the manuscript too. The comparison is numeric rather than byte-wise: the
 report prints a few quantities that are zero in exact arithmetic, such as the
 finite-difference convergence spreads and the exact rank-two potassium degeneracy, and
-those land wherever a given BLAS and SciPy build's roundoff puts them. Everything empirical comes from MIMIC-IV-ECG under a data use agreement that
-requires credentialed access and forbids redistribution, and **no number from those tables
-is recomputed, estimated or simulated here**. The executable E0 to E6 rerun bundle is not
-in this release; see [`docs/reproducibility.md`](docs/reproducibility.md) and
-[`ROADMAP.md`](ROADMAP.md).
+those land wherever a given BLAS and SciPy build's roundoff puts them. Everything empirical
+comes from MIMIC-IV-ECG under a data use agreement that requires credentialed access and
+forbids redistribution. This public repository therefore does not redistribute protected
+records or patient-level derived artifacts. It provides the reference implementation,
+executable analytic checks and paper-number consistency tests;
+[`docs/reproducibility.md`](docs/reproducibility.md) records the exact public/credentialed
+boundary.
 
 ## Dependencies and Attribution
 
