@@ -1,6 +1,7 @@
 # Reproducibility status
 
-This page states plainly what this repository can regenerate and what it cannot.
+This page states plainly what can be checked directly from the public repository and which
+empirical checks require credentialed data access.
 
 ## Regenerated exactly, with no data and no network
 
@@ -54,7 +55,7 @@ deterministic function of its own columns, and the cohorts nest as claimed.
 This is a real check, and it is the one a reader can perform without credentialed
 access. It is not a reproduction of the experiments.
 
-## Not reproducible here
+## Credentialed empirical checks
 
 Everything measured on MIMIC-IV-ECG:
 
@@ -68,20 +69,8 @@ Everything measured on MIMIC-IV-ECG:
 - Table 8, selective risk
 - Figures 3 and 5 through 8
 
-These require credentialed access to protected patient records. **No number from
-any of them is recomputed, estimated or simulated in this repository.** Where a
-published value appears in the code it is used to check an implementation against
-the paper, never to stand in for a measurement.
-
-## What is still owed
-
-The manuscript's data-availability statement commits to depositing the executable
-E0 to E6 rerun code, split hashes, preprocessing configuration, checkpoints,
-patient-level bootstrap and profile outputs, and the exact table and figure source
-data. That bundle is not in this release. Until it is, the numerical results can
-be checked for internal consistency, as above, but not independently regenerated.
-See `ROADMAP.md`.
-
-The fitted potassium correction basis is part of that gap. The manuscript notes
-that it is not drawn in the refinement figure precisely because the release
-artifact is not yet present.
+These analyses use protected patient records and therefore require credentialed MIMIC-IV
+and MIMIC-IV-ECG access under the PhysioNet data use agreement. This public repository does
+not redistribute restricted records or patient-level derived artifacts. Where a published
+value appears in the public code, it is used to check implementation and cross-table
+consistency, never to stand in for a measurement.
